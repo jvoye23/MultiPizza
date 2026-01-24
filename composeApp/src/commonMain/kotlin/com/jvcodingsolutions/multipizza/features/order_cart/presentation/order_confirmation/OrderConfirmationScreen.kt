@@ -156,19 +156,20 @@ fun OrderConfirmationScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    modifier = Modifier
-                        .padding(top = 16.dp),
+                    modifier = Modifier,
                     text = stringResource(Res.string.order_number),
                     style = MaterialTheme.typography.label2Medium,
                     color = MaterialTheme.colorScheme.textSecondary
                 )
                 Text(
                     modifier = Modifier,
-                    text = state.orderUi?.orderId ?: "",
+                    text = state.newOrder?.orderId ?: "8003Z",
                     style = MaterialTheme.typography.label2SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -176,8 +177,10 @@ fun OrderConfirmationScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     modifier = Modifier,
@@ -186,9 +189,8 @@ fun OrderConfirmationScreen(
                     color = MaterialTheme.colorScheme.textSecondary
                 )
                 Text(
-                    modifier = Modifier
-                        .padding(bottom = 16.dp),
-                    text = state.orderUi?.scheduledPickUpTime?.asString() ?: "",
+                    modifier = Modifier,
+                    text = state.orderUi?.scheduledPickUpTime?.asString() ?: "19:15",
                     style = MaterialTheme.typography.label2SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )

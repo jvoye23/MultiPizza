@@ -10,6 +10,7 @@ import multipizza.composeapp.generated.resources.check
 import multipizza.composeapp.generated.resources.chevron_down
 import multipizza.composeapp.generated.resources.chevron_left
 import multipizza.composeapp.generated.resources.chevron_right
+import multipizza.composeapp.generated.resources.chevron_up
 import multipizza.composeapp.generated.resources.clock_filled_icon
 import multipizza.composeapp.generated.resources.heart
 import multipizza.composeapp.generated.resources.lazy_pizza_app_icon
@@ -70,6 +71,10 @@ val Icon_Check: ImageVector
 val Icon_ChevronDown: ImageVector
     @Composable
     get() = vectorResource(Res.drawable.chevron_down)
+
+val Icon_ChevronUp: ImageVector
+    @Composable
+    get() = vectorResource(Res.drawable.chevron_up)
 
 val Icon_ChevronLeft: ImageVector
     @Composable

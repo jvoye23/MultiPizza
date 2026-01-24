@@ -14,8 +14,10 @@ import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartSharedViewM
 import com.jvcodingsolutions.multipizza.features.order_cart.presentation.cart_checkout.CartCheckoutScreenRoot
 import com.jvcodingsolutions.multipizza.features.order_cart.presentation.cart_overview.CartOverviewScreenRoot
 import com.jvcodingsolutions.multipizza.features.order_cart.presentation.order_confirmation.OrderConfirmationScreenRoot
+import com.jvcodingsolutions.multipizza.features.order_history.OrderHistoryScreenRoot
 import com.jvcodingsolutions.multipizza.features.order_menu.product_detail.ProductDetailScreenRoot
 import com.jvcodingsolutions.multipizza.features.order_menu.product_menu.ProductMenuScreenRoot
+import com.jvcodingsolutions.multipizza.navigation.Route.Order.Menu
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -27,16 +29,28 @@ fun OrderNavigation(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val orderNavigationState = rememberNavigationState(
-        startRoute = Route.Order.Menu,
+        startRoute = Menu,
         topLevelRoutes = TOP_LEVEL_DESTINATIONS.keys
     )
     val navigator = remember {
         Navigator(orderNavigationState)
     }
 
+    // 1. Get the back stack for the currently selected tab
+    val currentStack = orderNavigationState.backStacks[orderNavigationState.topLevelRoute]
+
+    // 2. Get the actual visible route (the top of that stack)
+    val currentVisibleRoute = currentStack?.lastOrNull()
+
+    // 3. Check if that visible route is one of your main tabs
+    val showBottomBar = currentVisibleRoute in TOP_LEVEL_DESTINATIONS.keys
+
+
+//(navigator.state.topLevelRoute in TOP_LEVEL_DESTINATIONS.keys)
     Scaffold(
         modifier = modifier,
-        bottomBar = {
+        bottomBar = { if (showBottomBar)
+         {
             LazyPizzaBottomAppBar(
                 selectedKey = orderNavigationState.topLevelRoute,
                 onSelectKey = {
@@ -44,6 +58,7 @@ fun OrderNavigation(
                 },
                 state = state
             )
+        }
         }
     ) { innerPadding ->
         NavDisplay(
@@ -53,7 +68,7 @@ fun OrderNavigation(
             onBack = navigator::goBack,
             entries = orderNavigationState.toEntries(
                 entryProvider {
-                    entry<Route.Order.Menu> {
+                    entry<Menu> {
                         ProductMenuScreenRoot(
                             onMenuItemClick = { productId ->
                                 navigator.navigate(Route.Order.PizzaDetail(productId = productId))
@@ -80,19 +95,26 @@ fun OrderNavigation(
                     entry<Route.Order.CartCheckout> {
                         CartCheckoutScreenRoot(
                             onNavigateBackClick = navigator::goBack,
+                            onNavigateToOrderConfirmation = {
+                                navigator.navigate(Route.Order.OrderConfirmation)
+                            },
                             viewModel = koinViewModel()
                         )
                     }
                     entry<Route.Order.OrderConfirmation> {
                         OrderConfirmationScreenRoot(
-                            onNavigateBackToMenu = navigator::goBack,
+                            onNavigateBackToMenu = {
+                                navigator.navigate(Menu)
+                            },
                             viewModel = koinViewModel()
                         )
                     }
                     entry<Route.Order.History> {
-                        OrderConfirmationScreenRoot(
-                            onNavigateBackToMenu = navigator::goBack,
-                            viewModel = koinViewModel()
+                        OrderHistoryScreenRoot(
+                            viewModel = koinViewModel(),
+                            onGoToMenuClick = {
+                                navigator.navigate(Menu)
+                            }
                         )
                     }
                 }

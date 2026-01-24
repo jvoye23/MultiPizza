@@ -15,6 +15,7 @@ interface OrderCartAction {
     data object OnSelectEarliestAvailableTime: OrderCartAction
     data object OnNavigateBackClick: OrderCartAction
     data object OnNavigateBackToMenu: OrderCartAction
+    data object OnNavigateToOrderConfirmation: OrderCartAction
     data object OnToggleOrderDetailsList: OrderCartAction
     data class OnAddOnClick(val menuCardItem: MenuCardItem): OrderCartAction
     data object OnPlaceOrderClick: OrderCartAction

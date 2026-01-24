@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface OrderDao {
     @Upsert
-    suspend fun upsertOrders(orders: List<OrderEntity>)
+    suspend fun upsertOrder(orders: OrderEntity)
 
     @Query("SELECT * FROM orders ORDER BY orderId ASC")
     fun getOrders(): Flow<List<OrderEntity>>

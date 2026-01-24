@@ -41,6 +41,8 @@ import com.jvcodingsolutions.multipizza.core.presentation.design_system.model.Or
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.model.ProductUi
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.Icon_ArrowLeft
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.Icon_ChevronDown
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.Icon_ChevronLeft
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.Icon_ChevronUp
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.LazyPizzaTheme
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.bg
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.body1Medium
@@ -52,6 +54,7 @@ import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.su
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.textPrimary
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.textSecondary
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.UiText
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.toCurrencyString
 import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartAction
 import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartSharedViewModel
 import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartState
@@ -79,6 +82,7 @@ import kotlin.uuid.ExperimentalUuidApi
 @Composable
 fun CartCheckoutScreenRoot(
     onNavigateBackClick: () -> Unit,
+    onNavigateToOrderConfirmation: () -> Unit,
     viewModel: OrderCartSharedViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -88,6 +92,7 @@ fun CartCheckoutScreenRoot(
         onAction = { action ->
             when(action) {
                 is OrderCartAction.OnNavigateBackClick -> onNavigateBackClick()
+                is OrderCartAction.OnNavigateToOrderConfirmation -> onNavigateToOrderConfirmation()
                 else -> Unit
             }
             viewModel.onAction(action)
@@ -101,200 +106,214 @@ fun CartCheckoutScreen(
     onAction: (OrderCartAction) -> Unit,
     state: OrderCartState
 ) {
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             .background(MaterialTheme.colorScheme.bg),
     ) {
-        Box(
+        LazyColumn (
             modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .padding(top = 16.dp),
         ) {
-            IconButton(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(horizontal = 16.dp)
-                    .background(
-                        shape = RoundedCornerShape(50.dp),
-                        color = MaterialTheme.colorScheme.textSecondary.copy(alpha = 0.08f)
-                    )
-                    .size(32.dp),
-
-                onClick = {  }
-            ) {
-                Icon(
+            item {
+                Box(
                     modifier = Modifier
-                        .size(16.dp),
-                    imageVector = Icon_ArrowLeft,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.textSecondary
-                )
-            }
-            Text(
-                modifier = Modifier,
-                text = stringResource(Res.string.order_checkout),
-                style = MaterialTheme.typography.body1Medium,
-                color = MaterialTheme.colorScheme.textPrimary
-            )
-        }
-        // PICKUP Section
-        PickUpTimeSection(
-            modifier = Modifier
-                .padding(horizontal = 16.dp),
-            state = state,
-            onAction = onAction
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        HorizontalDivider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.lazyPizzaOutline
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                        .fillMaxWidth()
+                        .height(64.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    IconButton(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(horizontal = 16.dp)
+                            .background(
+                                shape = RoundedCornerShape(50.dp),
+                                color = MaterialTheme.colorScheme.textSecondary.copy(alpha = 0.08f)
+                            )
+                            .size(32.dp),
 
-        ) {
-            Text(
-                modifier = Modifier,
-                text = stringResource(Res.string.order_details),
-                style = MaterialTheme.typography.label2SemiBold,
-                color = MaterialTheme.colorScheme.textSecondary
-            )
-            Box(
-                modifier = Modifier
-                    .clickable { onAction(OrderCartAction.OnToggleOrderDetailsList) }
-                    .size(24.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceHigher,
-                        shape = RoundedCornerShape(8.dp) // Apply shape here
+                        onClick = { onAction(OrderCartAction.OnNavigateBackClick) }
+                    ) {
+                        Icon(
+                            modifier = Modifier
+                                .size(16.dp),
+                            imageVector = Icon_ArrowLeft,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.textSecondary
+                        )
+                    }
+                    Text(
+                        modifier = Modifier,
+                        text = stringResource(Res.string.order_checkout),
+                        style = MaterialTheme.typography.body1Medium,
+                        color = MaterialTheme.colorScheme.textPrimary
                     )
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.lazyPizzaOutline,
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    .clip(RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
+                }
+            }
+            item {
+                // PICKUP Section
+                PickUpTimeSection(
                     modifier = Modifier
-                        .size(14.dp),
-                    tint = MaterialTheme.colorScheme.textSecondary,
-                    contentDescription = null,
-                    imageVector = Icon_ChevronDown
+                        .padding(horizontal = 16.dp),
+                    state = state,
+                    onAction = onAction
                 )
+                Spacer(modifier = Modifier.height(16.dp))
             }
-        }
+            item {
+                HorizontalDivider(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.lazyPizzaOutline
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
 
-        // Order Details List
-        if (state.isOrderDetailsListExpanded) {
-            LazyColumn(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+                ) {
+                    Text(
+                        modifier = Modifier,
+                        text = stringResource(Res.string.order_details),
+                        style = MaterialTheme.typography.label2SemiBold,
+                        color = MaterialTheme.colorScheme.textSecondary
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clickable { onAction(OrderCartAction.OnToggleOrderDetailsList) }
+                            .size(24.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.surfaceHigher,
+                                shape = RoundedCornerShape(8.dp) // Apply shape here
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.lazyPizzaOutline,
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                            .clip(RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            modifier = Modifier
+                                .size(14.dp),
+                            tint = MaterialTheme.colorScheme.textSecondary,
+                            contentDescription = null,
+                            imageVector = if(state.isOrderDetailsListExpanded) Icon_ChevronUp else
+                                Icon_ChevronDown
+                        )
+                    }
+                }
+            }
+            if (state.isOrderDetailsListExpanded){
                 items(
                     items = state.orderCart?.items ?: emptyList(),
                     key = { it.productUi.id }
                 ) { item ->
                     OrderProductCard(
-                        modifier = Modifier,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .padding(vertical = 8.dp),
                         onAction = onAction,
                         state = state,
                         menuCardItem = item
                     )
                 }
+
             }
-        }
-
-
-        Spacer(modifier = Modifier.height(20.dp))
-        HorizontalDivider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.lazyPizzaOutline
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            modifier = Modifier
-                .padding(start = 16.dp),
-            text = stringResource(Res.string.recommended_add_ons),
-            style = MaterialTheme.typography.label2SemiBold,
-            color = MaterialTheme.colorScheme.textSecondary
-        )
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp)
-                .padding(top = 8.dp)
-                .padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(
-                items = state.recommendedAddOns
-            ) { addOnItem ->
-                AddOnCard(
-                    menuCardItem = addOnItem,
-                    onAddItemClick = { onAction(OrderCartAction.OnAddOnClick(menuCardItem = addOnItem))}
+            item {
+                Spacer(modifier = Modifier.height(20.dp))
+                HorizontalDivider(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.lazyPizzaOutline
                 )
-            }
-        }
-        HorizontalDivider(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.lazyPizzaOutline
-        )
-        CommentSection(
-            modifier = Modifier
-                .padding(all = 16.dp),
-            state = state
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-
-        ) {
-            Text(
-                modifier = Modifier,
-                text = stringResource(Res.string.order_total),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.textSecondary
-            )
-            state.orderUi?.totalAmount?.let {
+                Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    modifier = Modifier,
-                    text = it,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.textPrimary
+                    modifier = Modifier
+                        .padding(start = 16.dp),
+                    text = stringResource(Res.string.recommended_add_ons),
+                    style = MaterialTheme.typography.label2SemiBold,
+                    color = MaterialTheme.colorScheme.textSecondary
+                )
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp)
+                        .padding(top = 8.dp)
+                        .padding(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(
+                        items = state.recommendedAddOns
+                    ) { addOnItem ->
+                        AddOnCard(
+                            menuCardItem = addOnItem,
+                            onAddItemClick = { onAction(OrderCartAction.OnAddOnClick(menuCardItem = addOnItem))}
+                        )
+                    }
+                }
+                HorizontalDivider(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.lazyPizzaOutline
+                )
+            }
+            item {
+                CommentSection(
+                    modifier = Modifier
+                        .padding(all = 16.dp),
+                    state = state
+                )
+            }
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+
+                ) {
+                    Text(
+                        modifier = Modifier,
+                        text = stringResource(Res.string.order_total),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.textSecondary
+                    )
+                    state.orderCart?.totalPrice?.let {
+                        Text(
+                            modifier = Modifier,
+                            text = it.toCurrencyString(),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.textPrimary
+                        )
+                    }
+                }
+                GradientButton(
+                    onClick = {
+                        onAction(OrderCartAction.OnPlaceOrderClick)
+                        onAction(OrderCartAction.OnNavigateToOrderConfirmation) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp),
+                    buttonText = stringResource(Res.string.place_order),
+                    colors = listOf(Color(0xFFF36B50), Color(0xFFF9966F)),
+                    shadowColor = Color(0xFFF36B50),
+                    enabled = true
                 )
             }
         }
-        GradientButton(
-            onClick = {},
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp),
-            buttonText = stringResource(Res.string.place_order),
-            colors = listOf(Color(0xFFF36B50), Color(0xFFF9966F)),
-            shadowColor = Color(0xFFF36B50),
-            enabled = true
-        )
     }
 }
 
