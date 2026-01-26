@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalUuidApi::class)
+@file:OptIn(ExperimentalUuidApi::class, ExperimentalMaterial3Api::class)
 
 package com.jvcodingsolutions.multipizza.features.order_cart.presentation.cart_checkout
 
@@ -19,11 +19,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -53,14 +55,22 @@ import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.su
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.surfaceHighest
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.textPrimary
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.textSecondary
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.ObserveAsEvents
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.UiText
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.combineToInstant
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.formatPickUpTime
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.toCurrencyString
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.toLocalDate
 import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartAction
+import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartEvent
 import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartSharedViewModel
 import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartState
 import com.jvcodingsolutions.multipizza.features.order_cart.components.AddCommentTextField
 import com.jvcodingsolutions.multipizza.features.order_cart.components.AddOnCard
+import com.jvcodingsolutions.multipizza.features.order_cart.components.LazyPizzaDatePicker
+import com.jvcodingsolutions.multipizza.features.order_cart.components.LazyPizzaTimePicker
 import com.jvcodingsolutions.multipizza.features.order_cart.components.OrderProductCard
+import com.jvcodingsolutions.multipizza.features.order_menu.product_detail.ProductDetailEvent
 import multipizza.composeapp.generated.resources.Res
 import multipizza.composeapp.generated.resources.add_comment
 import multipizza.composeapp.generated.resources.comments
@@ -73,26 +83,47 @@ import multipizza.composeapp.generated.resources.pickup_time
 import multipizza.composeapp.generated.resources.place_order
 import multipizza.composeapp.generated.resources.recommended_add_ons
 import multipizza.composeapp.generated.resources.schedule_time
+import multipizza.composeapp.generated.resources.scheduled_pickup_time
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.uuid.ExperimentalUuidApi
 
 @Composable
 fun CartCheckoutScreenRoot(
     onNavigateBackClick: () -> Unit,
-    onNavigateToOrderConfirmation: () -> Unit,
+    onNavigateToOrderConfirmation: (orderId: String, pickupTime: String) -> Unit,
     viewModel: OrderCartSharedViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    ObserveAsEvents(viewModel.events) { event ->
+        when(event) {
+            is OrderCartEvent.Error -> {
+                /* Toast.makeText(
+                     context,
+                     event.error.asString(context),
+                     Toast.LENGTH_LONG
+                 ).show()*/
+            }
+            is OrderCartEvent.OrderIsPlaced -> {
+                /*Toast.makeText(
+                    context,
+                    R.string.tasky_item_saved,
+                    Toast.LENGTH_LONG
+                ).show()*/
+                onNavigateToOrderConfirmation(event.order.orderId, formatPickUpTime(event.order.scheduledPickUpTime))
+            }
+        }
+    }
 
     CartCheckoutScreen(
         state = state,
         onAction = { action ->
             when(action) {
                 is OrderCartAction.OnNavigateBackClick -> onNavigateBackClick()
-                is OrderCartAction.OnNavigateToOrderConfirmation -> onNavigateToOrderConfirmation()
                 else -> Unit
             }
             viewModel.onAction(action)
@@ -106,6 +137,10 @@ fun CartCheckoutScreen(
     onAction: (OrderCartAction) -> Unit,
     state: OrderCartState
 ) {
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = state.selectedDateMillis
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -302,8 +337,7 @@ fun CartCheckoutScreen(
                 }
                 GradientButton(
                     onClick = {
-                        onAction(OrderCartAction.OnPlaceOrderClick)
-                        onAction(OrderCartAction.OnNavigateToOrderConfirmation) },
+                        onAction(OrderCartAction.OnPlaceOrderClick) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 32.dp),
@@ -314,6 +348,26 @@ fun CartCheckoutScreen(
                 )
             }
         }
+        if (state.isDatePickerDialogVisible){
+            LazyPizzaDatePicker(
+                onConfirm = { dateMillis ->
+                    onAction(OrderCartAction.OnConfirmDate(dateMillis))
+                },
+                onDismiss = {
+                    onAction(OrderCartAction.OnToggleDatePickerDialog)
+                },
+                datePickerState = datePickerState
+            )
+        }
+        if (state.isTimePickerDialogVisible){
+            LazyPizzaTimePicker(
+                onConfirm = { timeMillis ->
+                    onAction(OrderCartAction.OnConfirmTime(timeMillis))
+                },
+                onDismiss = { onAction(OrderCartAction.OnToggleTimePickerDialog) }
+            )
+        }
+
     }
 }
 
@@ -376,7 +430,7 @@ private fun PickUpTimeSection(
         Spacer(modifier = Modifier.height(8.dp))
         LazyPizzaRadioButton(
             text = stringResource(Res.string.schedule_time),
-            onClick = {},
+            onClick = {onAction(OrderCartAction.OnToggleDatePickerDialog)},
             selected = state.isScheduleTimeSelected,
             containerColor = MaterialTheme.colorScheme.bg,
             borderColor = MaterialTheme.colorScheme.lazyPizzaOutline,
@@ -394,13 +448,21 @@ private fun PickUpTimeSection(
         ) {
             Text(
                 modifier = Modifier,
-                text = stringResource(Res.string.earliest_pickup_time),
+                text = if (state.isScheduleTimeSelected) {
+                     stringResource(Res.string.scheduled_pickup_time)
+                } else {
+                    stringResource(Res.string.earliest_pickup_time)
+                },
                 style = MaterialTheme.typography.label2Medium,
                 color = MaterialTheme.colorScheme.textSecondary
             )
             Text(
                 modifier = Modifier,
-                text = state.orderUi?.earliestPickUpTime?.asString() ?: "19:15",
+                text = if (state.isScheduleTimeSelected) {
+                    formatPickUpTime(combineToInstant(state.selectedDate, state.selectedTime))
+                } else {
+                    state.orderUi?.earliestPickUpTime?.asString() ?: "19:15"
+                },
                 style = MaterialTheme.typography.label2SemiBold,
                 color = MaterialTheme.colorScheme.textPrimary
             )
@@ -414,6 +476,8 @@ private fun CartCheckoutScreenPreview() {
     LazyPizzaTheme {
         CartCheckoutScreen(
             state = OrderCartState(
+                isDatePickerDialogVisible = false,
+                isTimePickerDialogVisible = false,
                 recommendedAddOns = listOf(
                     MenuCardItem(
                         productUi = ProductUi(
@@ -461,7 +525,9 @@ private fun CartCheckoutScreenPreview() {
                     earliestPickUpTime = UiText.DynamicString("123"),
                     scheduledPickUpTime = UiText.DynamicString("123"),
                     comment = ""
-                )
+                ),
+                selectedDate = Clock.System.now().toLocalDate()
+
             ),
             onAction = {}
         )

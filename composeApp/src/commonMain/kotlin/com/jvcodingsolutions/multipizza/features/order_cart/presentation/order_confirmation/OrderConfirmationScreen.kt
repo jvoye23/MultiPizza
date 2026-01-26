@@ -38,9 +38,6 @@ import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.te
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.textSecondary
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.title1Medium
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.title3
-import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartAction
-import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartSharedViewModel
-import com.jvcodingsolutions.multipizza.features.order_cart.OrderCartState
 import multipizza.composeapp.generated.resources.Res
 import multipizza.composeapp.generated.resources.back_to_menu
 import multipizza.composeapp.generated.resources.order_checkout
@@ -55,7 +52,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun OrderConfirmationScreenRoot(
     onNavigateBackToMenu: () -> Unit,
-    viewModel: OrderCartSharedViewModel = koinViewModel()
+    viewModel: OrderConfirmationViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -63,10 +60,9 @@ fun OrderConfirmationScreenRoot(
         state = state,
         onAction = { action ->
             when(action) {
-                is OrderCartAction.OnNavigateBackToMenu -> onNavigateBackToMenu()
+                OrderConfirmationAction.OnNavigateBackToMenu -> onNavigateBackToMenu()
                 else -> Unit
             }
-            viewModel.onAction(action)
         }
     )
 }
@@ -74,8 +70,8 @@ fun OrderConfirmationScreenRoot(
 @Composable
 fun OrderConfirmationScreen(
     modifier: Modifier = Modifier,
-    onAction: (OrderCartAction) -> Unit,
-    state: OrderCartState
+    onAction: (OrderConfirmationAction) -> Unit,
+    state: OrderConfirmationState
 ) {
     Column(
         modifier = modifier
@@ -99,7 +95,7 @@ fun OrderConfirmationScreen(
                     )
                     .size(32.dp),
 
-                onClick = { onAction(OrderCartAction.OnNavigateBackToMenu) }
+                onClick = { onAction(OrderConfirmationAction.OnNavigateBackToMenu) }
             ) {
                 Icon(
                     modifier = Modifier
@@ -169,7 +165,7 @@ fun OrderConfirmationScreen(
                 )
                 Text(
                     modifier = Modifier,
-                    text = state.newOrder?.orderId ?: "8003Z",
+                    text = "#" + state.orderId,
                     style = MaterialTheme.typography.label2SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -190,7 +186,7 @@ fun OrderConfirmationScreen(
                 )
                 Text(
                     modifier = Modifier,
-                    text = state.orderUi?.scheduledPickUpTime?.asString() ?: "19:15",
+                    text = state.pickUpTime ?: "error",
                     style = MaterialTheme.typography.label2SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -206,7 +202,7 @@ fun OrderConfirmationScreen(
             TextButton (
                 modifier = Modifier
                     .padding(horizontal = 16.dp),
-                onClick = {onAction(OrderCartAction.OnNavigateBackToMenu)},
+                onClick = {onAction(OrderConfirmationAction.OnNavigateBackToMenu)},
             ) {
                 Text(
                     text = stringResource(Res.string.back_to_menu),
@@ -224,7 +220,7 @@ fun OrderConfirmationScreen(
 private fun OrderConfirmationScreenPreview() {
     LazyPizzaTheme {
         OrderConfirmationScreen(
-            state = OrderCartState(),
+            state = OrderConfirmationState(),
             onAction = {}
         )
     }

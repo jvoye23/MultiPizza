@@ -12,15 +12,23 @@ import com.jvcodingsolutions.multipizza.core.domain.model.Order
 import com.jvcodingsolutions.multipizza.core.domain.model.OrderStatus
 import com.jvcodingsolutions.multipizza.core.domain.model.ProductCategory
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.mapper.toProductUi
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.asUiText
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.combineToInstant
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.toLocalDate
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -31,6 +39,9 @@ class OrderCartSharedViewModel(
 ): ViewModel() {
 
     private val _state = MutableStateFlow(OrderCartState())
+
+    private val eventChannel = Channel<OrderCartEvent>()
+    val events = eventChannel.receiveAsFlow()
     private var hasLoadedInitialData = false
 
     val state = _state
@@ -39,6 +50,7 @@ class OrderCartSharedViewModel(
             if (!hasLoadedInitialData) {
                 getCartItems()
                 getRecommendedAddOns()
+                deleteAllOrders()
 
                 hasLoadedInitialData = true
             }
@@ -51,36 +63,53 @@ class OrderCartSharedViewModel(
         )
     fun onAction(action: OrderCartAction) {
         when(action) {
-            is OrderCartAction.OnSelectEarliestAvailableTime -> {}
+            OrderCartAction.OnSelectEarliestAvailableTime -> {selectEarliestAvailableTime()}
             is OrderCartAction.OnToggleOrderDetailsList -> { toggleOrderDetailsList() }
             is OrderCartAction.OnAddOnClick -> {}
             is OrderCartAction.OnTrashBinClick -> {deleteItemFromOrderCart(action.menuCardItemId)}
             is OrderCartAction.OnPlusClick -> {increaseQuantity(action.menuCardItemId)}
             is OrderCartAction.OnMinusClick -> {decreaseQuantity(action.menuCardItemId)}
             is OrderCartAction.OnPlaceOrderClick -> {placeOrder()}
+            OrderCartAction.OnToggleDatePickerDialog -> {toggleDatePickerDialog()}
+            OrderCartAction.OnToggleTimePickerDialog -> {toggleTimePickerDialog()}
+            is OrderCartAction.OnConfirmDate -> {confirmDate(action.selectedDateMillis)}
+            is OrderCartAction.OnConfirmTime -> {confirmTime(action.selectedTime)}
 
             else -> Unit
         }
     }
 
-    private fun placeOrder() {
-        val newOrder = Order(
-            orderId = Clock.System.now().toString().takeLast(5),
-            menuCardItems = _state.value.orderCart?.items ?: emptyList(),
-            totalAmount = _state.value.orderCart?.totalPrice ?: 0,
-            orderStatus = OrderStatus.COMPLETED,
-            orderCreatedAt = Clock.System.now(),
-            earliestPickUpTime = Clock.System.now().plus(duration = 60.minutes),
-            scheduledPickUpTime = Clock.System.now().plus(duration = 95.minutes),
-            comment = _state.value.commentTextState.text as String
-        )
-        _state.update { it.copy(
-            newOrder = newOrder
-        ) }
-        println("NEW ORDER: ${_state.value.newOrder}")
-
+    private fun deleteAllOrders() {
         viewModelScope.launch {
-            orderRepository.upsertOrder(newOrder)
+            orderRepository.deleteOrders()
+        }
+    }
+
+    private fun placeOrder() {
+        viewModelScope.launch {
+            val newOrder = Order(
+                orderId = Clock.System.now().toString().takeLast(6).dropLast(1),
+                menuCardItems = _state.value.orderCart?.items ?: emptyList(),
+                totalAmount = _state.value.orderCart?.totalPrice ?: 0,
+                orderStatus = OrderStatus.IN_PROGRESS,
+                orderCreatedAt = Clock.System.now(),
+                earliestPickUpTime = Clock.System.now().plus(duration = 60.minutes),
+                scheduledPickUpTime = combineToInstant(_state.value.selectedDate, _state.value.selectedTime),
+                comment = _state.value.commentTextState.text as String
+            )
+
+            when(val result = orderRepository.upsertOrder(newOrder)) {
+                is com.jvcodingsolutions.multipizza.core.domain.util.Result.Error -> {
+                    eventChannel.send(OrderCartEvent.Error(result.error.asUiText()))
+                }
+
+                is com.jvcodingsolutions.multipizza.core.domain.util.Result.Success -> {
+
+                    eventChannel.send(OrderCartEvent.OrderIsPlaced(order = newOrder))
+                    orderCartRepository.deleteOrderCart()
+
+                }
+            }
         }
     }
 
@@ -140,7 +169,6 @@ class OrderCartSharedViewModel(
             if (_state.value.orderCart != null) {
                 orderCartRepository.upsertOrderCart(_state.value.orderCart!!)
             }
-
         }
     }
 
@@ -162,7 +190,6 @@ class OrderCartSharedViewModel(
             if (_state.value.orderCart != null) {
                 orderCartRepository.upsertOrderCart(_state.value.orderCart!!)
             }
-
         }
     }
 
@@ -177,7 +204,6 @@ class OrderCartSharedViewModel(
             if (_state.value.orderCart != null) {
                 orderCartRepository.upsertOrderCart(_state.value.orderCart!!)
             }
-
         }
     }
 
@@ -188,4 +214,50 @@ class OrderCartSharedViewModel(
             )
         }
     }
+
+    private fun toggleDatePickerDialog() {
+        _state.update {
+            it.copy(
+                isDatePickerDialogVisible = !it.isDatePickerDialogVisible,
+                isScheduleTimeSelected = !it.isScheduleTimeSelected,
+                isEarliestAvailableTimeSelected = !it.isEarliestAvailableTimeSelected
+            )
+        }
+    }
+
+    private fun confirmDate(selectedDateMillis: Long) {
+        val newDate = Instant.fromEpochMilliseconds(selectedDateMillis).toLocalDate()
+
+        _state.update {
+            it.copy(
+                selectedDate = newDate,
+                isDatePickerDialogVisible = false,
+                isTimePickerDialogVisible = true
+            )
+        }
+    }
+
+    private fun toggleTimePickerDialog() {
+        _state.update {
+            it.copy(
+                isTimePickerDialogVisible = !it.isTimePickerDialogVisible
+            )
+        }
+    }
+
+    private fun confirmTime(selectedTime: Long) {
+        val newTime = Instant.fromEpochMilliseconds(selectedTime).toLocalDateTime(TimeZone.UTC).time
+        _state.update { it.copy(
+            selectedTime = newTime,
+            isTimePickerDialogVisible = false
+        ) }
+    }
+
+    private fun selectEarliestAvailableTime() {
+        _state.update { it.copy(
+            isEarliestAvailableTimeSelected = !it.isEarliestAvailableTimeSelected,
+            isScheduleTimeSelected = !it.isScheduleTimeSelected
+        ) }
+    }
+
 }

@@ -10,6 +10,7 @@ import com.jvcodingsolutions.multipizza.core.domain.model.MenuCardItem
 import com.jvcodingsolutions.multipizza.core.domain.model.OrderCart
 import com.jvcodingsolutions.multipizza.core.domain.model.PizzaTopping
 import com.jvcodingsolutions.multipizza.core.presentation.design_system.mapper.toToppingUi
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.util.asUiText
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -95,9 +96,16 @@ class ProductDetailViewModel(
                 orderCartId = _state.value.currentOrderCartId ?: Clock.System.now().toString().takeLast(5),
                 items = updatedItems
             )
-            cartRepository.upsertOrderCart(orderCart)
-        }
 
+            when(val result = cartRepository.upsertOrderCart(orderCart)) {
+                is com.jvcodingsolutions.multipizza.core.domain.util.Result.Error -> {
+                    eventChannel.send(ProductDetailEvent.Error(result.error.asUiText()))
+            }
+                is com.jvcodingsolutions.multipizza.core.domain.util.Result.Success -> {
+                    eventChannel.send(ProductDetailEvent.ProductAddedToCart)
+                }
+            }
+        }
     }
 
     private fun addQuantity(pizzaToppingItem: PizzaTopping) {

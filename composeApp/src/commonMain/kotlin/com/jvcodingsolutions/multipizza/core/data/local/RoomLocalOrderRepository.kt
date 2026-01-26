@@ -36,7 +36,7 @@ class RoomLocalOrderRepository(
         }
     }
 
-    override suspend fun deleteOrder() {
+    override suspend fun deleteOrders() {
         orderDao.deleteAllOrders()
     }
 }

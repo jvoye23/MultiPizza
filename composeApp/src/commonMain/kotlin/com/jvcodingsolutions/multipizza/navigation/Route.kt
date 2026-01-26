@@ -31,7 +31,7 @@ sealed interface Route: NavKey {
         data object CartCheckout: Route, NavKey
 
         @Serializable
-        data object OrderConfirmation: Route, NavKey
+        data class OrderConfirmation(val orderId: String, val pickupTime: String): Route, NavKey
 
         @Serializable
         data object History: Route, NavKey

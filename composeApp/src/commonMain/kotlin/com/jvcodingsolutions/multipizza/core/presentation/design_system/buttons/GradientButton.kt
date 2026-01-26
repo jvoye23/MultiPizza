@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.dp
+import com.jvcodingsolutions.multipizza.core.presentation.design_system.theme.title3
 
 @Composable
 fun GradientButton(
@@ -53,7 +54,7 @@ fun GradientButton(
     ) {
         Text(
             text = buttonText,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.title3,
         )
     }
 }

@@ -46,7 +46,6 @@ fun OrderNavigation(
     val showBottomBar = currentVisibleRoute in TOP_LEVEL_DESTINATIONS.keys
 
 
-//(navigator.state.topLevelRoute in TOP_LEVEL_DESTINATIONS.keys)
     Scaffold(
         modifier = modifier,
         bottomBar = { if (showBottomBar)
@@ -95,18 +94,22 @@ fun OrderNavigation(
                     entry<Route.Order.CartCheckout> {
                         CartCheckoutScreenRoot(
                             onNavigateBackClick = navigator::goBack,
-                            onNavigateToOrderConfirmation = {
-                                navigator.navigate(Route.Order.OrderConfirmation)
+                            onNavigateToOrderConfirmation = { orderId, pickupTime ->
+                                navigator.navigate(
+                                    Route.Order.OrderConfirmation(orderId, pickupTime)
+                                )
                             },
                             viewModel = koinViewModel()
                         )
                     }
-                    entry<Route.Order.OrderConfirmation> {
+                    entry<Route.Order.OrderConfirmation> { key ->
                         OrderConfirmationScreenRoot(
                             onNavigateBackToMenu = {
                                 navigator.navigate(Menu)
                             },
-                            viewModel = koinViewModel()
+                            viewModel = koinViewModel(
+                                parameters = { parametersOf(key.orderId, key.pickupTime) }
+                            )
                         )
                     }
                     entry<Route.Order.History> {

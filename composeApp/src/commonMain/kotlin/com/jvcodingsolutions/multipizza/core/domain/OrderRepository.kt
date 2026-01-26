@@ -9,5 +9,5 @@ typealias OrderItemId = String
 interface OrderRepository {
     fun getOrders(): Flow<List<Order?>>
     suspend fun upsertOrder(order: Order): Result<OrderItemId, DataError.Local>
-    suspend fun deleteOrder()
+    suspend fun deleteOrders()
 }

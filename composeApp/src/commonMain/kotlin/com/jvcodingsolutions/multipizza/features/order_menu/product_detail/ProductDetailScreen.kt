@@ -72,25 +72,25 @@ fun ProductDetailScreenRoot(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    /*ObserveAsEvents(viewModel.events) { event ->
+    ObserveAsEvents(viewModel.events) { event ->
         when(event) {
             is ProductDetailEvent.Error -> {
-                Toast.makeText(
+               /* Toast.makeText(
                     context,
                     event.error.asString(context),
                     Toast.LENGTH_LONG
-                ).show()
+                ).show()*/
             }
             ProductDetailEvent.ProductAddedToCart -> {
-                Toast.makeText(
+                /*Toast.makeText(
                     context,
                     R.string.tasky_item_saved,
                     Toast.LENGTH_LONG
-                ).show()
-                onCloseAndCancelClick()
+                ).show()*/
+                onNavigateBackClick()
             }
         }
-    }*/
+    }
 
     ProductDetailScreen(
         state = state,

@@ -10,5 +10,8 @@ data class CartCheckoutState(
     val isScheduleTimeSelected: Boolean = false,
     val isOrderDetailsListExpanded: Boolean = false,
     val addOnItems: List<MenuCardItem> = emptyList(),
-    val commentTextState: TextFieldState = TextFieldState()
+    val commentTextState: TextFieldState = TextFieldState(),
+    val selectedDateMillis: Long? = null,
+    val isDatePickerDialogVisible: Boolean = false,
+    val isTimePickerDialogVisible: Boolean = false,
 )
